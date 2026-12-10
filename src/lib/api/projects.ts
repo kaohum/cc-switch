@@ -13,10 +13,6 @@ export async function listProjects(includeDeleted = false): Promise<Project[]> {
   return invoke<Project[]>("list_projects", { includeDeleted });
 }
 
-export async function getProject(id: string): Promise<Project | null> {
-  return invoke<Project | null>("get_project", { id });
-}
-
 export async function createProject(
   request: CreateProjectRequest,
 ): Promise<Project> {

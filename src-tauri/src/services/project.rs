@@ -178,7 +178,7 @@ fn build_effective_claude_settings_with_common_config(
     db: &Database,
     provider: &crate::provider::Provider,
 ) -> Result<Value, AppError> {
-    let snippet = db.get_config_snippet(AppType::Claude.as_str())?;
+    let snippet = db.get_config_snippet(&AppType::Claude)?;
     let mut effective_settings = provider.settings_config.clone();
 
     if provider_uses_common_config(&AppType::Claude, provider, snippet.as_deref()) {
@@ -432,10 +432,7 @@ impl ProjectService {
         let write_outcome: Result<Option<std::path::PathBuf>, AppError> =
             if let Some(pid) = normalized {
                 // 引用完整性校验：provider 必须存在于 claude app_type
-                if db
-                    .get_provider_by_id(pid, AppType::Claude.as_str())?
-                    .is_none()
-                {
+                if db.get_provider_by_id(pid, &AppType::Claude)?.is_none() {
                     return Err(AppError::localized(
                         "project.provider_not_found",
                         format!("Claude 供应商 {pid} 不存在"),
@@ -504,7 +501,7 @@ impl ProjectService {
             )
         })?;
         let provider = db
-            .get_provider_by_id(provider_id, AppType::Claude.as_str())?
+            .get_provider_by_id(provider_id, &AppType::Claude)?
             .ok_or_else(|| {
                 AppError::localized(
                     "project.provider_not_found",
@@ -751,7 +748,7 @@ mod tests {
 
     fn seed_claude_provider(db: &Database, id: &str) {
         let p = Provider::with_id(id.into(), id.into(), json!({ "env": {} }), None);
-        db.save_provider(AppType::Claude.as_str(), &p)
+        db.save_provider(&AppType::Claude, &p)
             .expect("save provider");
     }
 
@@ -993,7 +990,7 @@ mod tests {
             json!({ "env": { "ANTHROPIC_BASE_URL": base_url, "ANTHROPIC_AUTH_TOKEN": "tok" } }),
             None,
         );
-        db.save_provider(AppType::Claude.as_str(), &provider)
+        db.save_provider(&AppType::Claude, &provider)
             .expect("save provider");
     }
 
@@ -1170,12 +1167,12 @@ mod tests {
             common_config_enabled: Some(true),
             ..Default::default()
         });
-        db.save_provider(AppType::Claude.as_str(), &provider)
+        db.save_provider(&AppType::Claude, &provider)
             .expect("save provider");
 
         // common config snippet：env 之外的共享字段
         db.set_config_snippet(
-            AppType::Claude.as_str(),
+            &AppType::Claude,
             Some(
                 r#"{
                     "effortLevel": "max",
@@ -1290,7 +1287,7 @@ mod tests {
             }),
             None,
         );
-        db.save_provider(AppType::Claude.as_str(), &provider)
+        db.save_provider(&AppType::Claude, &provider)
             .expect("save provider");
 
         let project = ProjectService::create(&db, req("SLG", &project_path)).expect("create");

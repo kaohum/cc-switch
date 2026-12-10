@@ -23,11 +23,6 @@ pub fn list_projects(
 }
 
 #[tauri::command]
-pub fn get_project(state: State<'_, AppState>, id: String) -> Result<Option<Project>, String> {
-    ProjectService::get(&state.db, &id).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub fn create_project(
     state: State<'_, AppState>,
     request: CreateProjectRequest,

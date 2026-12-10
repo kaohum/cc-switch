@@ -1,12 +1,9 @@
-#![allow(non_snake_case)]
-
-use serde_json::{json, Value};
+use serde_json::Value;
 use tauri::State;
 
 use crate::commands::sync_support::{self, SyncBackend};
 use crate::database::Database;
 use crate::error::AppError;
-use crate::services::sync_protocol::run_with_sync_lock;
 use crate::services::{webdav_auto_sync, webdav_sync as webdav_sync_service};
 use crate::settings::{self, WebDavSyncSettings, WebDavSyncStatus};
 use crate::store::AppState;
@@ -55,8 +52,12 @@ impl SyncBackend for WebDavBackend {
     async fn check_connection(settings: &WebDavSyncSettings) -> Result<(), AppError> {
         webdav_sync_service::check_connection(settings).await
     }
-    async fn upload(db: &Database, settings: &mut WebDavSyncSettings) -> Result<Value, AppError> {
-        webdav_sync_service::upload(db, settings).await
+    async fn upload(
+        db: &Database,
+        settings: &mut WebDavSyncSettings,
+        allow_plaintext_overwrite: bool,
+    ) -> Result<Value, AppError> {
+        webdav_sync_service::upload(db, settings, allow_plaintext_overwrite).await
     }
     async fn download(db: &Database, settings: &mut WebDavSyncSettings) -> Result<Value, AppError> {
         webdav_sync_service::download(db, settings).await
@@ -75,8 +76,12 @@ pub async fn webdav_test_connection(
 }
 
 #[tauri::command]
-pub async fn webdav_sync_upload(state: State<'_, AppState>) -> Result<Value, String> {
-    sync_support::sync_upload::<WebDavBackend>(&state).await
+pub async fn webdav_sync_upload(
+    state: State<'_, AppState>,
+    #[allow(non_snake_case)] allowPlaintextOverwrite: Option<bool>,
+) -> Result<Value, String> {
+    sync_support::sync_upload::<WebDavBackend>(&state, allowPlaintextOverwrite.unwrap_or(false))
+        .await
 }
 
 #[tauri::command]
@@ -92,14 +97,9 @@ pub async fn webdav_sync_save_settings(
     sync_support::sync_save_settings::<WebDavBackend>(settings, passwordTouched).await
 }
 
-/// Forget the saved WebDAV config (URL, credentials, remote root, status) on
-/// this device. Remote snapshots are left untouched.
 #[tauri::command]
 pub async fn webdav_sync_clear_settings() -> Result<Value, String> {
-    run_with_sync_lock(async { settings::set_webdav_sync_settings(None) })
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(json!({ "success": true }))
+    sync_support::sync_clear_settings::<WebDavBackend>().await
 }
 
 #[tauri::command]
