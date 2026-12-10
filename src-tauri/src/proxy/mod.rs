@@ -12,6 +12,7 @@ pub(crate) mod codex_quota_protection;
 pub(crate) mod content_encoding;
 pub mod copilot_auto_session;
 pub mod copilot_optimizer;
+mod desktop_project;
 pub mod error;
 pub mod error_mapper;
 pub(crate) mod failover_switch;

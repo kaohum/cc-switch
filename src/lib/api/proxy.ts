@@ -141,6 +141,15 @@ export const proxyApi = {
     return invoke("set_proxy_client_host", { host });
   },
 
+  // Claude Desktop 按工程路由开关（Code 会话按目录匹配项目绑定 provider）
+  async getClaudeDesktopProjectRouting(): Promise<boolean> {
+    return invoke("get_claude_desktop_project_routing");
+  },
+
+  async setClaudeDesktopProjectRouting(enabled: boolean): Promise<void> {
+    return invoke("set_claude_desktop_project_routing", { enabled });
+  },
+
   // 获取指定应用的代理配置
   async getProxyConfigForApp(appType: string): Promise<AppProxyConfig> {
     return invoke("get_proxy_config_for_app", { appType });

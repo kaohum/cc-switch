@@ -566,17 +566,32 @@ impl RequestForwarder {
         self.stack_request
     }
 
+    /// 熔断器许可/结果与 `provider_health` 记账用的应用类型。
+    ///
+    /// 项目路由的 provider 一律来自 Claude 供应商池（`select_providers_for_project`），
+    /// 即使是 Claude Desktop 的工程请求也一样。`provider_health` 的外键是
+    /// `(provider_id, app_type)`，拿请求所属应用（如 claude-desktop）去记会写挂外键；
+    /// 熔断器也按同一个键存取，许可和结果必须对得上。
+    fn health_app_type(&self, app_type: &AppType) -> AppType {
+        if self.project_id.is_some() {
+            AppType::Claude
+        } else {
+            app_type.clone()
+        }
+    }
+
     async fn record_success_result(
         &self,
         provider_id: &str,
         app_type: &AppType,
         used_half_open_permit: bool,
     ) {
+        let app_type = self.health_app_type(app_type);
         // 名额本身由这次尝试的 HalfOpenPermitGuard 归还，这里只记结果，所以传 false。
         if used_half_open_permit {
             if let Err(e) = self
                 .router
-                .record_result(provider_id, app_type, false, true, None)
+                .record_result(provider_id, &app_type, false, true, None)
                 .await
             {
                 log::warn!(
@@ -588,7 +603,6 @@ impl RequestForwarder {
 
         let router = self.router.clone();
         let provider_id = provider_id.to_string();
-        let app_type = app_type.clone();
         tokio::spawn(async move {
             if let Err(e) = router
                 .record_result(&provider_id, &app_type, false, true, None)
@@ -741,7 +755,7 @@ impl RequestForwarder {
             .router
             .record_result(
                 &provider.id,
-                app_type,
+                &self.health_app_type(app_type),
                 false,
                 false,
                 Some(error.to_string()),
@@ -901,7 +915,7 @@ impl RequestForwarder {
             } else {
                 let permit = self
                     .router
-                    .allow_provider_request(&provider.id, app_type)
+                    .allow_provider_request(&provider.id, &self.health_app_type(app_type))
                     .await;
                 (permit.allowed, permit.used_half_open_permit, Some(permit))
             };
@@ -1644,8 +1658,17 @@ impl RequestForwarder {
             if self.keeps_resolved_model() {
                 crate::claude_desktop_config::normalize_upstream_request(body, provider)
             } else {
-                crate::claude_desktop_config::map_proxy_request_model(body, provider)
-                    .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?
+                let mapped = crate::claude_desktop_config::map_proxy_request_model(body, provider)
+                    .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?;
+                // Desktop「按工程路由」命中的是 Claude Code 侧的供应商卡：Desktop 请求里带的是
+                // 全局模型菜单的 claude-* 别名，项目卡上的档位映射（ANTHROPIC_DEFAULT_*_MODEL）
+                // 要在代理侧补上——CLI 项目路由由 settings.local.json 的 env 在客户端完成映射，
+                // Desktop 没有逐项目 settings 文件。无映射的卡原样通过。
+                if self.project_id.is_some() {
+                    super::model_mapper::apply_model_mapping(mapped, provider).0
+                } else {
+                    mapped
+                }
             }
         } else if self.keeps_resolved_model() {
             body

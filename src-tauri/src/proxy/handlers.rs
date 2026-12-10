@@ -411,6 +411,35 @@ async fn handle_messages_for_app(
         Err(rejected) => return Ok(*rejected),
     };
 
+    // Claude Desktop「按工程路由」：Code 标签页的会话按 cwd 匹配项目（见
+    // `proxy::desktop_project`）。只在未命中聚合模型且开关打开时生效；
+    // 命中后与 CLI 项目路由共用同一套选家与 usage 归因。聊天窗口的请求
+    // 没有会话 transcript，自然落到全局路由。
+    let session_project_id = if project_id.is_none()
+        && stack.is_none()
+        && app_type == AppType::ClaudeDesktop
+        && crate::settings::get_claude_desktop_project_routing()
+    {
+        let session = super::session::extract_session_id(&headers, &body, app_type_str);
+        if session.client_provided {
+            let resolved =
+                super::desktop_project::resolve_project_for_session(&state.db, &session.session_id);
+            if let Some(pid) = resolved.as_deref() {
+                log::info!(
+                    "[Claude Desktop] 会话 {} 按工程路由 → 项目 {}",
+                    session.session_id,
+                    pid
+                );
+            }
+            resolved
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let project_id = project_id.map(str::to_string).or(session_project_id);
+
     let mut ctx = RequestContext::new(
         &state,
         &body,
@@ -418,7 +447,7 @@ async fn handle_messages_for_app(
         app_type.clone(),
         tag,
         app_type_str,
-        project_id,
+        project_id.as_deref(),
         stack,
     )
     .await?;

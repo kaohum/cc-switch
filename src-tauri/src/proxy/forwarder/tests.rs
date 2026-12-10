@@ -5991,6 +5991,63 @@ mod bookkeeping {
         assert_eq!(requests[1]["model"], "kimi-k3");
     }
 
+    /// Desktop「按工程路由」命中的是 Claude Code 供应商卡：Desktop 发全局菜单里的
+    /// claude-* 别名，卡上的档位映射在代理侧补上（CLI 由 settings.local.json 的 env
+    /// 在客户端完成，Desktop 没有逐项目 settings 文件）。全局路径保持直通。
+    #[tokio::test]
+    async fn claude_desktop_project_requests_apply_provider_model_mapping() {
+        let up = upstream(vec![ok(), ok()]).await;
+        let mut glm = provider("glm", &up);
+        glm.settings_config["env"]["ANTHROPIC_DEFAULT_SONNET_MODEL"] = json!("glm-5.2");
+
+        let send_desktop = |project_id: Option<&'static str>, model: &'static str| {
+            let glm = glm.clone();
+            async move {
+                let mut fwd = forwarder(1, "glm");
+                fwd.project_id = project_id.map(str::to_string);
+                let mut body = plain_body();
+                body["model"] = json!(model);
+                fwd.forward_with_retry(
+                    &AppType::ClaudeDesktop,
+                    http::Method::POST,
+                    "/v1/messages",
+                    wire_body(body),
+                    HeaderMap::new(),
+                    Extensions::new(),
+                    &[glm],
+                )
+                .await
+                .map_err(|e| e.error)
+            }
+        };
+
+        send_desktop(Some("proj1"), "claude-sonnet-5")
+            .await
+            .expect("project routed");
+        send_desktop(None, "claude-sonnet-5").await.expect("global");
+
+        let requests = up.requests.lock().await;
+        assert_eq!(requests[0]["model"], "glm-5.2");
+        assert_eq!(requests[1]["model"], "claude-sonnet-5");
+    }
+
+    /// 项目路由的 provider 来自 Claude 供应商池：Desktop 工程请求的熔断器 / 健康度
+    /// 记账必须用 Claude（provider_health 外键是 (provider_id, app_type)，
+    /// 用 claude-desktop 记会 FOREIGN KEY constraint failed）；非项目请求保持原样。
+    #[test]
+    fn project_requests_record_health_under_the_provider_app_type() {
+        let mut fwd = forwarder(1, "glm");
+        assert!(matches!(
+            fwd.health_app_type(&AppType::ClaudeDesktop),
+            AppType::ClaudeDesktop
+        ));
+        fwd.project_id = Some("proj1".to_string());
+        assert!(matches!(
+            fwd.health_app_type(&AppType::ClaudeDesktop),
+            AppType::Claude
+        ));
+    }
+
     /// Claude Desktop 的路由和聚合请求都应用供应商的 body 覆写，直连卡也一样（#10358）。
     #[tokio::test]
     async fn claude_desktop_requests_apply_local_body_overrides() {

@@ -13,6 +13,8 @@ import {
   useProxyStatusQuery,
   useSetProxyClientHost,
   useUpdateGlobalProxyConfig,
+  useClaudeDesktopProjectRouting,
+  useSetClaudeDesktopProjectRouting,
 } from "@/lib/query/proxy";
 import { useProxyStatus } from "@/hooks/useProxyStatus";
 import { Button } from "@/components/ui/button";
@@ -100,6 +102,8 @@ export function RoutingSection({ onOpenApp }: RoutingSectionProps) {
   const updateConfig = useUpdateGlobalProxyConfig();
   const { data: savedClientHost } = useProxyClientHost();
   const saveClientHostMutation = useSetProxyClientHost();
+  const { data: desktopProjectRouting } = useClaudeDesktopProjectRouting();
+  const setDesktopProjectRouting = useSetClaudeDesktopProjectRouting();
   const [address, setAddress] = useState("127.0.0.1");
   const [port, setPort] = useState("15721");
   const [addressError, setAddressError] = useState<string | null>(null);
@@ -384,6 +388,19 @@ export function RoutingSection({ onOpenApp }: RoutingSectionProps) {
             checked={config?.enableLogging ?? false}
             disabled={!config}
             onCheckedChange={(value) => void toggleLogging(value)}
+          />
+          <SettingsSwitchRow
+            label={t("routingSettings.desktopProjectRouting")}
+            help={{
+              title: t("routingSettings.desktopProjectRouting"),
+              body: t("routingSettings.desktopProjectRoutingHelp"),
+            }}
+            checked={desktopProjectRouting ?? true}
+            disabled={
+              desktopProjectRouting === undefined ||
+              setDesktopProjectRouting.isPending
+            }
+            onCheckedChange={(value) => setDesktopProjectRouting.mutate(value)}
           />
         </SettingsCard>
       </SettingsBlock>

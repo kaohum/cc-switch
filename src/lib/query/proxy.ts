@@ -17,6 +17,7 @@ export const proxyKeys = {
   takeoverStatus: ["proxyTakeoverStatus"] as const,
   globalConfig: ["globalProxyConfig"] as const,
   clientHost: ["proxyClientHost"] as const,
+  desktopProjectRouting: ["claudeDesktopProjectRouting"] as const,
   appConfig: (appType: string) => ["appProxyConfig", appType] as const,
 };
 
@@ -291,6 +292,39 @@ export function useSetProxyClientHost() {
     // 重写失败时地址也已经存下了，两种情况都刷新
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: proxyKeys.clientHost });
+    },
+  });
+}
+
+/**
+ * Claude Desktop 按工程路由开关：Code 标签页会话按 cwd 匹配项目绑定 provider。
+ */
+export function useClaudeDesktopProjectRouting() {
+  return useQuery({
+    queryKey: proxyKeys.desktopProjectRouting,
+    queryFn: () => proxyApi.getClaudeDesktopProjectRouting(),
+  });
+}
+
+export function useSetClaudeDesktopProjectRouting() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+
+  return useMutation({
+    mutationFn: (enabled: boolean) =>
+      proxyApi.setClaudeDesktopProjectRouting(enabled),
+    onSuccess: () => {
+      toast.success(t("proxy.settings.toast.saved"), { closeButton: true });
+    },
+    onError: (error: Error) => {
+      toast.error(
+        t("proxy.settings.toast.saveFailed", { error: error.message }),
+      );
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: proxyKeys.desktopProjectRouting,
+      });
     },
   });
 }

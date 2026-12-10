@@ -546,6 +546,12 @@ pub struct AppSettings {
     /// 有聚合模式的应用（能力表 `stack`）：它们的开关换成 Stack 模式开关，其余应用仍显示路由开关。
     #[serde(default)]
     pub enable_stack_mode: bool,
+    /// Claude Desktop 按工程路由（默认开启）。Desktop 的 Code 标签页会话按 cwd 匹配项目，
+    /// 命中则走项目绑定的 provider；匹配不到（聊天窗口、非项目目录、SSH/云会话）回落全局。
+    /// 仅当 Desktop 走本地代理（3P profile → `/claude-desktop`）时生效。
+    /// Device-level: which local folders map to which projects is this machine's business.
+    #[serde(default = "default_true")]
+    pub claude_desktop_project_routing: bool,
     /// User has confirmed the local proxy first-run notice
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy_confirmed: Option<bool>,
@@ -840,6 +846,7 @@ impl Default for AppSettings {
             lightweight_mode: false,
             enable_local_proxy: false,
             enable_stack_mode: false,
+            claude_desktop_project_routing: true,
             proxy_confirmed: None,
             usage_confirmed: None,
             usage_dashboard_refresh_interval_ms: None,
@@ -1399,6 +1406,17 @@ pub fn set_proxy_client_host(host: &str) -> Result<(), AppError> {
     let host = host.trim();
     mutate_settings(|settings| {
         settings.proxy_client_host = (!host.is_empty()).then(|| host.to_string());
+    })
+}
+
+/// Claude Desktop 按工程路由开关（默认开启，见 [`AppSettings::claude_desktop_project_routing`]）。
+pub fn get_claude_desktop_project_routing() -> bool {
+    get_settings().claude_desktop_project_routing
+}
+
+pub fn set_claude_desktop_project_routing(enabled: bool) -> Result<(), AppError> {
+    mutate_settings(|settings| {
+        settings.claude_desktop_project_routing = enabled;
     })
 }
 

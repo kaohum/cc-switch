@@ -42,6 +42,7 @@ cc-switch fork 拓展：项目工程目录管理 + 项目级 Claude Provider 绑
 - **用量明细「工程」列**：`RequestLogTable` 在 provider 列前加「工程」列（`log.projectName`）；schema v13 `proxy_request_logs` 加 `project_id` 列 + 索引；`spawn_log_usage` 等归因链透传
 - **Provider 卡片工程标签**：首页 provider 卡片显示使用此 provider 的项目名 chip（蓝色），点击 → 跳项目设置页并自动选中（通过 Tauri event `ccs-open-project-settings` 解耦）
 - **i18n**：en/zh/zh-TW/ja 四语言（projects section + usage.project）
+- **Claude Desktop 按工程路由（方案 D）**：Desktop 的网关地址只认全局第三方推理配置（3P profile），项目目录的 `.claude/settings.local.json` 在 Desktop 会话中被官方客户端忽略——按工程分流只能在代理侧做。代理按 `x-claude-code-session-id`（或 body `metadata.user_id` 的 session）→ `~/.claude/projects/<slug>/<session>.jsonl` 首条带 `cwd` 的记录 → 项目（最长前缀、兄弟目录边界安全）→ 项目绑定的 Claude provider 选家，与 CLI 项目路由共用同一套选家、计费归因与 usage「工程」列。聊天窗口 / 非项目目录 / SSH 云会话匹配不到项目时回落全局路由；聚合（Stack）命中优先于工程路由。开关：设置 → 本地路由 →「Claude Desktop 按工程路由」（`claude_desktop_project_routing`，默认开启）。Desktop 请求带的是全局模型菜单的 `claude-*` 别名，工程请求在 `map_proxy_request_model` 之后补应用项目卡的 `ANTHROPIC_DEFAULT_*_MODEL` 档位映射，保证两个工程各自用各自的模型（CLI 由 settings.local.json 的 env 在客户端完成）。session→cwd 解析带缓存（命中 6h / 未命中 15s，覆盖 transcript 晚于首轮请求落盘的场景）。
 
 ### Changed
 
@@ -54,6 +55,8 @@ cc-switch fork 拓展：项目工程目录管理 + 项目级 Claude Provider 绑
 
 ### Fixed
 
+- **Desktop 工程路由的熔断器 / 健康度记账外键失败**（实测 16:11 日志 `FOREIGN KEY constraint failed`）：项目绑定的 provider 来自 Claude 供应商池，Desktop 工程请求记账时若沿用请求的应用类型（`claude-desktop`）写 `provider_health`，会撞 `(provider_id, app_type)` 外键，熔断器的许可与结果也各自记到不同的键上。修复：项目路由请求的熔断器许可/结果与健康度统一按 provider 的真实归属（Claude）记账（`RequestForwarder::health_app_type`），并加单测覆盖。
+- **用量面板供应商列显示一串 ID**：项目路由的 Desktop 工程请求日志行 `app_type='claude-desktop'`，但 `provider_id` 指向 Claude 供应商池的卡（`app_type='claude'`）；统计 SQL 按 `(provider_id, app_type)` JOIN 查不到名字，面板就回落显示原始 provider_id。修复：`provider_name_coalesce` 在按应用 JOIN 未命中时再按 id 全表兜底（会话占位符不受影响），请求详情与供应商统计都能显示真名；加单测覆盖。
 - **`add_column_if_missing` 幂等**：migrate_v12_to_v13 用幂等 helper（避免 create_tables 与 migrate 重复 ALTER 列导致 `duplicate column name`）
 - **终端 cwd 不对**（之前误用 open_provider_terminal，导致终端启动在 `C:\Users\xxx`）：统一改用 `launch_terminal_running(cd "<项目根>" && claude)`
 - **provider 卡片点击行为修正**：chip 点击改为打开项目设置（之前是打开终端，用户反馈不对）

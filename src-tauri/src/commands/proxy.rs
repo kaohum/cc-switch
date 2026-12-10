@@ -268,6 +268,18 @@ async fn resync_proxy_clients(state: &AppState) -> Result<(), String> {
     crate::mode::controller::resync_routes(state).await
 }
 
+/// Claude Desktop 按工程路由开关：Code 标签页会话按 cwd 匹配项目绑定 provider。
+#[tauri::command]
+pub async fn get_claude_desktop_project_routing() -> Result<bool, String> {
+    Ok(crate::settings::get_claude_desktop_project_routing())
+}
+
+/// 保存 Claude Desktop 按工程路由开关（设备级，存 settings.json）。
+#[tauri::command]
+pub async fn set_claude_desktop_project_routing(enabled: bool) -> Result<(), String> {
+    crate::settings::set_claude_desktop_project_routing(enabled).map_err(|e| e.to_string())
+}
+
 /// 获取指定应用的代理配置
 ///
 /// 返回应用级配置（enabled、auto_failover、超时、熔断器等）

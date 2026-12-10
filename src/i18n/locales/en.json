@@ -4876,7 +4876,9 @@
     "exitAllTitle": "Switch every app back to direct?",
     "exitAllMessage": "Apps in routing or Aggregation mode get their direct config written back, then the routing service stops. Route targets, queues and aggregation lists are kept.",
     "exitAllConfirm": "Switch all back to direct",
-    "failoverHelp": "Tune each app's timeouts, retries and circuit breaker here. Queues are managed on each app's Routing tab."
+    "failoverHelp": "Tune each app's timeouts, retries and circuit breaker here. Queues are managed on each app's Routing tab.",
+    "desktopProjectRouting": "Desktop per-project routing",
+    "desktopProjectRoutingHelp": "When Claude Desktop runs through local routing, Code tab sessions are matched to projects by their working directory: a session started inside a project folder uses that project's bound Claude provider. The chat window, folders outside any project and SSH/cloud sessions keep the global routing."
   },
   "quota": {
     "tierShort": "{{label}} {{value}}%",

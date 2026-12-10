@@ -453,9 +453,16 @@ fn row_to_request_log_detail(row: &rusqlite::Row<'_>) -> rusqlite::Result<Reques
 /// Session logs use placeholder provider_ids (e.g., `_session`, `_<app>_session`)
 /// that don't exist in the providers table — the CASE expression below is the
 /// authoritative mapping from placeholder to readable name.
+///
+/// 跨应用兜底：项目路由的 Claude Desktop 工程请求记的是 Claude 供应商池的
+/// provider_id（见 `proxy::desktop_project`），日志行的 app_type 却是
+/// `claude-desktop`，按 (id, app_type) 的 JOIN 查不到名字。这里按 id 再查一次
+/// 全表兜底，避免面板上显示一串 provider_id；占位符查不到，继续落到 CASE。
 fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
     format!(
-        "COALESCE({provider_alias}.name, CASE {log_alias}.provider_id \
+        "COALESCE({provider_alias}.name, \
+        (SELECT p_any.name FROM providers p_any WHERE p_any.id = {log_alias}.provider_id LIMIT 1), \
+        CASE {log_alias}.provider_id \
          WHEN '_session' THEN 'Claude (Session)' \
          WHEN '_codex_session' THEN 'Codex (Session)' \
          WHEN '_gemini_session' THEN 'Gemini (Session)' \

@@ -4876,7 +4876,9 @@
     "exitAllTitle": "Alle Apps zurück auf Direkt stellen?",
     "exitAllMessage": "Für Apps im Modus Routing oder Aggregation wird ihre Direkt-Konfiguration zurückgeschrieben, danach wird der Routing-Dienst gestoppt. Routing-Ziele, Warteschlangen und Aggregationslisten bleiben erhalten.",
     "exitAllConfirm": "Alle zurück auf Direkt stellen",
-    "failoverHelp": "Passen Sie hier Timeouts, Wiederholungen und Circuit Breaker jeder App an. Warteschlangen werden auf dem Tab „Routing“ der jeweiligen App verwaltet."
+    "failoverHelp": "Passen Sie hier Timeouts, Wiederholungen und Circuit Breaker jeder App an. Warteschlangen werden auf dem Tab „Routing“ der jeweiligen App verwaltet.",
+    "desktopProjectRouting": "Projektbasiertes Routing für Claude Desktop",
+    "desktopProjectRoutingHelp": "Wenn Claude Desktop über das lokale Routing läuft, werden Sitzungen im Code-Tab anhand ihres Arbeitsverzeichnisses Projekten zugeordnet: Eine in einem Projektordner gestartete Sitzung verwendet den dort gebundenen Claude-Anbieter. Chatfenster, Ordner außerhalb von Projekten sowie SSH-/Cloud-Sitzungen behalten das globale Routing."
   },
   "quota": {
     "tierShort": "{{label}} {{value}} %",

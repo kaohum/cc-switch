@@ -4805,7 +4805,9 @@
     "exitAllTitle": "Tüm uygulamalar doğrudan bağlantıya döndürülsün mü?",
     "exitAllMessage": "Yönlendirme veya Birleştirme modundaki uygulamaların doğrudan yapılandırmaları geri yazılır, ardından yönlendirme hizmeti durur. Rota hedefleri, kuyruklar ve birleştirme listeleri tutulur.",
     "exitAllConfirm": "Tümünü doğrudan bağlantıya döndür",
-    "failoverHelp": "Her uygulamanın zaman aşımlarını, yeniden denemelerini ve devre kesicilerini buradan ayarlayın. Kuyruklar her uygulamanın Yönlendirme sekmesinde yönetilir."
+    "failoverHelp": "Her uygulamanın zaman aşımlarını, yeniden denemelerini ve devre kesicilerini buradan ayarlayın. Kuyruklar her uygulamanın Yönlendirme sekmesinde yönetilir.",
+    "desktopProjectRouting": "Claude Desktop proje bazlı yönlendirme",
+    "desktopProjectRoutingHelp": "Claude Desktop yerel yönlendirme üzerinden çalışırken Code sekmesi oturumları çalışma dizinlerine göre projelerle eşleştirilir. Bir proje klasöründe başlatılan oturum, o projeye bağlı Claude sağlayıcısını kullanır. Sohbet penceresi, proje dışındaki klasörler ve SSH/bulut oturumları genel yönlendirmeyi kullanmaya devam eder."
   },
   "quota": {
     "tierShort": "{{label}} {{value}}%",

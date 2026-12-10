@@ -4876,7 +4876,9 @@
     "exitAllTitle": "모든 앱을 직접 연결로 되돌리시겠습니까?",
     "exitAllMessage": "라우팅 또는 통합 모드인 모든 앱에 직접 연결 설정을 복원한 후 라우팅 서비스를 중지합니다. 라우팅 대상, 대기열 및 통합 목록은 유지됩니다.",
     "exitAllConfirm": "모두 직접 연결로 되돌리기",
-    "failoverHelp": "각 앱의 제한 시간, 재시도 및 서킷 브레이커를 설정합니다. 대기열은 각 앱의 라우팅 탭에서 관리합니다."
+    "failoverHelp": "각 앱의 제한 시간, 재시도 및 서킷 브레이커를 설정합니다. 대기열은 각 앱의 라우팅 탭에서 관리합니다.",
+    "desktopProjectRouting": "Claude Desktop 프로젝트별 라우팅",
+    "desktopProjectRoutingHelp": "Claude Desktop이 로컬 라우팅을 사용할 때 Code 탭 세션은 작업 디렉터리로 프로젝트에 매칭됩니다. 프로젝트 폴더에서 시작한 세션은 해당 프로젝트에 연결된 Claude 공급자를 사용합니다. 채팅 창, 프로젝트 밖 폴더, SSH/클라우드 세션은 전역 라우팅을 유지합니다."
   },
   "quota": {
     "tierShort": "{{label}} {{value}}%",

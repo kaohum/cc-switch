@@ -4876,7 +4876,9 @@
     "exitAllTitle": "讓所有應用回到直連？",
     "exitAllMessage": "在路由和聚合模式下的應用都會寫回直連設定，然後停止路由服務。路由目標、佇列和聚合名單會保留。",
     "exitAllConfirm": "全部回到直連",
-    "failoverHelp": "這裡調整各應用的逾時、重試和熔斷。佇列在各應用頁的「路由」分頁裡管理。"
+    "failoverHelp": "這裡調整各應用的逾時、重試和熔斷。佇列在各應用頁的「路由」分頁裡管理。",
+    "desktopProjectRouting": "Claude Desktop 依工程路由",
+    "desktopProjectRoutingHelp": "Desktop 走本機路由時，Code 分頁的對話依工作目錄比對專案：在專案目錄裡開啟的對話使用該專案綁定的 Claude 供應商；聊天視窗、非專案目錄以及 SSH/雲端對話仍走全域路由。"
   },
   "quota": {
     "tierShort": "{{label}} {{value}}%",

@@ -2099,6 +2099,53 @@ fn test_get_request_detail_reads_proxy_and_session_rows() -> Result<(), AppError
     Ok(())
 }
 
+/// 项目路由的 Claude Desktop 工程请求：日志行 app_type='claude-desktop'，但 provider_id
+/// 属于 Claude 供应商池（app_type='claude'）。provider_name 要跨应用解析出真名，
+/// 面板上不能显示成一串 provider_id。
+#[test]
+fn test_provider_name_resolves_across_app_types_for_project_routed_desktop_logs(
+) -> Result<(), AppError> {
+    let db = Database::memory()?;
+    let ts = local_ts(2026, 12, 10, 16, 11, 5);
+
+    {
+        let conn = lock_conn!(db.conn);
+        conn.execute(
+            "INSERT INTO providers (id, app_type, name, settings_config) VALUES (?, ?, ?, '{}')",
+            params!["proj-prov", "claude", "Aliyun Bailian"],
+        )?;
+        insert_usage_log(
+            &conn,
+            "session:msg_proj",
+            "claude-desktop",
+            "proj-prov",
+            "deepseek-v4.1-flash-1017",
+            "proxy",
+            ts,
+            100,
+            10,
+            0,
+            0,
+            200,
+            "1.0",
+        )?;
+    }
+
+    let detail = db
+        .get_request_detail("session:msg_proj")?
+        .expect("desktop project row");
+    assert_eq!(detail.provider_name.as_deref(), Some("Aliyun Bailian"));
+
+    // 面板按折叠口径查 Claude（claude-desktop 是 claude 的一部分，单独查会得空）
+    let stats = db.get_provider_stats(None, None, Some("claude"), None, None)?;
+    let stat = stats
+        .iter()
+        .find(|s| s.app_type == "claude-desktop")
+        .expect("desktop stat");
+    assert_eq!(stat.provider_name, "Aliyun Bailian");
+    Ok(())
+}
+
 #[test]
 fn test_provider_and_model_filters_cover_detail_and_rollup() -> Result<(), AppError> {
     let db = Database::memory()?;
